@@ -325,9 +325,6 @@
 
         var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         var container = document.getElementById("scene");
-        var coarsePointer = !!(window.matchMedia
-          && window.matchMedia("(pointer: coarse)").matches);
-        var smallScreen = Math.min(window.innerWidth, window.innerHeight) < 820;
 
         /* ---------- renderer / scene / camera ---------- */
         var renderer;
@@ -345,8 +342,7 @@
             return;
           }
         }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,
-          (coarsePointer || smallScreen) ? 1.5 : 1.8));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.02;
@@ -2891,15 +2887,16 @@
         }
 
         /* ---------- post-processing (bloom, with fallback) ----------
-           Desktop only: the bloom chain renders through half-float
-           targets that some phone GPUs cannot render into, which
-           leaves the whole canvas transparent without throwing.
-           Phones draw straight to screen; the glow sprites carry
-           the look there. */
+           The finalized look uses this bloom chain on every screen,
+           phones included. Compatibility is handled after the fact
+           instead of by degrading the picture up front: if a phone
+           GPU cannot render the half-float targets and the first
+           frame comes back blank, the pixel probe in the render
+           loop drops the composer and draws straight to screen,
+           and the DOM star remains if even that fails. */
         var composer = null, bloomPass = null;
         try {
-          if (!coarsePointer && !smallScreen
-              && THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+          if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
             composer = new THREE.EffectComposer(renderer);
             composer.addPass(new THREE.RenderPass(scene, camera));
             bloomPass = new THREE.UnrealBloomPass(
